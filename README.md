@@ -1,70 +1,204 @@
-# Getting Started with Create React App
+# ☀️ Solar Energy Independence Analyzer
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+An AI-powered web application that analyzes solar potential for any building, with a focus on **energy independence and grid resilience** in addition to financial returns.
 
-## Available Scripts
+![Solar Agent Demo](https://img.shields.io/badge/Status-Active-success)
+![React](https://img.shields.io/badge/React-18-blue)
+![Python](https://img.shields.io/badge/Python-3.11-yellow)
+![AI](https://img.shields.io/badge/AI-LLaMA%203.3%2070B-purple)
 
-In the project directory, you can run:
+---
 
-### `npm start`
+## 🎯 Project Overview
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+This application goes beyond traditional solar calculators by analyzing **energy sovereignty** alongside financial viability. In an era of increasing grid vulnerabilities and energy security concerns, it provides homeowners and businesses with comprehensive insights into their potential for energy independence.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+### Key Features
 
-### `npm test`
+- 🗺️ **Building Detection** - Automatic roof footprint extraction from OpenStreetMap
+- ☀️ **Solar Resource Analysis** - NASA POWER API for accurate irradiance data
+- 💰 **Realistic Financial Modeling** - Separates self-consumption savings from feed-in revenue
+- 🔋 **Battery Storage Recommendations** - Optimal sizing for energy autonomy
+- ⚡ **Grid Independence Score** - Percentage of energy needs met by solar (accounting for seasonal variation)
+- 🛡️ **Blackout Resilience** - Calculates backup power duration for critical loads
+- 🤖 **AI Expert Analysis** - LLaMA 3.3 70B via Groq provides professional assessment
+- 🌍 **Environmental Impact** - CO₂ offset calculations and energy import reduction
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+---
 
-### `npm run build`
+## 🏗️ Architecture
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### Frontend
+- **React 18** - Modern UI with real-time calculations
+- **MapLibre GL JS** - Interactive mapping and building visualization
+- **Vercel Serverless** - API endpoints for building and solar data
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### Backend
+- **Python Flask** - Lightweight API server
+- **Groq Cloud** - Fast LLaMA 3.3 70B inference (3-5 second responses)
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### Data Sources
+- **Overture Maps / OpenStreetMap** - Building footprints
+- **NASA POWER** - Solar irradiance data
+- **Nominatim** - Address geocoding
 
-### `npm run eject`
+---
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## 🚀 Getting Started
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Prerequisites
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+- Node.js 16+ and npm
+- Python 3.11+
+- Groq API key ([Get one free](https://console.groq.com/))
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Installation
 
-## Learn More
+**1. Clone the repository**
+```bash
+git clone https://github.com/bruce-lijoodi/Solar-Energy-Agent.git
+cd Solar-Energy-Agent
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+**2. Install frontend dependencies**
+```bash
+npm install
+```
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+**3. Set up Python backend**
+```bash
+cd python-backend
+python -m venv venv
 
-### Code Splitting
+# Windows
+venv\Scripts\activate
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+# Mac/Linux
+source venv/bin/activate
 
-### Analyzing the Bundle Size
+pip install flask flask-cors groq python-dotenv
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+**4. Configure environment variables**
 
-### Making a Progressive Web App
+Create `python-backend/.env`:
+```
+GROQ_API_KEY=your_groq_api_key_here
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+**5. Run the application**
 
-### Advanced Configuration
+**Terminal 1 - Python Backend:**
+```bash
+cd python-backend
+venv\Scripts\activate  # or source venv/bin/activate on Mac/Linux
+python server.py
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+**Terminal 2 - React Frontend:**
+```bash
+# From project root
+vercel dev
+```
 
-### Deployment
+**6. Open the app**
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+Navigate to `http://localhost:3000`
 
-### `npm run build` fails to minify
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## 📊 How It Works
+
+### 1. Address Input
+Enter any address - the app uses Nominatim to geocode it.
+
+### 2. Building Detection
+Queries OpenStreetMap Overpass API to find the nearest building footprint and calculate usable roof area.
+
+### 3. Solar Analysis
+Fetches location-specific solar irradiance data from NASA POWER and calculates:
+- Annual energy production
+- System size recommendation
+- Financial projections (realistic 2026 model with feed-in tariff)
+
+### 4. Energy Independence Metrics
+Calculates:
+- **Grid Independence Score** - Accounts for seasonal variation (capped at 85% for Germany)
+- **Battery Storage Needs** - Optimal capacity for autonomy
+- **Blackout Survival Time** - Hours of backup power for critical loads
+- **Import Reduction** - Decreased dependency on external energy sources
+
+### 5. AI Expert Analysis
+LLaMA 3.3 70B analyzes all metrics and provides:
+- Overall assessment (financial + resilience perspective)
+- Key strengths and considerations
+- Battery investment recommendations
+- Energy security context
+- Actionable next steps
+
+---
+
+## 💡 Technical Highlights
+
+### Realistic Financial Modeling (2026)
+Unlike typical calculators that overestimate savings, this app:
+- Separates **self-consumption** (€0.30/kWh retail price) from **grid export** (€0.065/kWh feed-in tariff)
+- Assumes realistic 30% self-consumption rate without optimization
+- Uses updated 2026 battery costs (€350/kWh, down from €800/kWh in 2020)
+- Calculates payback based on actual savings, not gross production
+
+### Seasonal Reality
+- Grid independence capped at **85%** for Germany (accounts for winter production drop)
+- Blackout survival calculations based on critical loads only (1.1 kW)
+- Autonomous operation days reflect realistic daily production averages
+
+### AI Integration
+- Uses Groq's inference infrastructure for fast responses (3-5 seconds)
+- LLaMA 3.3 70B for high-quality analysis
+- Structured prompts ensure consistent, professional output
+- Context-aware: emphasizes energy sovereignty alongside ROI
+
+---
+
+## 🔮 Future Enhancements
+
+- [ ] Export analysis as PDF report
+- [ ] Multi-building comparison mode
+- [ ] 3D roof visualization with slope analysis
+- [ ] Real-time electricity price integration
+- [ ] Local solar installer database
+- [ ] Seasonal production breakdown charts
+- [ ] Off-grid capability calculator
+
+---
+
+## 🤝 Contributing
+
+Contributions welcome! Please open an issue or submit a pull request.
+
+---
+
+## 📄 License
+
+MIT License - feel free to use this project for learning or commercial purposes.
+
+---
+
+## 🙏 Acknowledgments
+
+- **NASA POWER** - Solar irradiance data
+- **OpenStreetMap Contributors** - Building footprint data
+- **Groq** - Fast LLM inference infrastructure
+- **Anthropic** - Claude for development assistance
+
+---
+
+## 📧 Contact
+
+**Bruce Lijoodi** - [LinkedIn](https://www.linkedin.com/in/bruce-lijoodi-7106b81aa/)
+
+Project Link: [https://github.com/bruce-lijoodi/Solar-Energy-Agent](https://github.com/bruce-lijoodi/Solar-Energy-Agent)
+
+---
+
+**Built with ❤️ for a sustainable energy future**
