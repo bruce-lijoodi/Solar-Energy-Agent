@@ -1,4 +1,4 @@
-# ☀️ Solar Energy Independence Analyzer
+# ☀️ Solar Energy Agent
 
 An AI-powered web application that analyzes solar potential for any building, with a focus on **energy independence and grid resilience** in addition to financial returns.
 
