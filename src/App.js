@@ -868,7 +868,7 @@ const calculateSolarPotential = () => {
 
           <hr style={{ border: '1px solid rgba(255,255,255,0.2)', margin: '15px 0' }} />
 
-<h4 style={{ fontSize: '14px', marginBottom: '10px', color: '#FFC107' }}>
+<h4 style={{ fontSize: '14px', marginBottom: '10px', color: '#f3d19c' }}>
   ⚡ Grid Independence & Resilience
 </h4>
 
@@ -914,7 +914,7 @@ const calculateSolarPotential = () => {
   </p>
 </div>
 
-<div className="info-box" style={{ marginTop: '15px', background: 'rgba(255, 193, 7, 0.2)' }}>
+<div className="info-box" style={{ marginTop: '15px', background: 'rgba(243, 209, 156, 0.1)', borderLeftColor: '#f3d19c' }}>
   <p><strong>⚡ Energy Independence:</strong> Achieve {potential.gridIndependencePercent}% energy autonomy with {potential.blackoutSurvivalHours}-hour backup power during outages.</p>
 </div>
 
@@ -1020,7 +1020,7 @@ const calculateSolarPotential = () => {
       style={{
         width: '100%',
         padding: '12px',
-        background: loadingInstallers ? '#666' : '#2196F3',
+        background: loadingInstallers ? '#666' : '#3d6fd6',
         color: 'white',
         border: 'none',
         borderRadius: '8px',
@@ -1047,7 +1047,7 @@ const calculateSolarPotential = () => {
               padding: '12px',
               borderRadius: '8px',
               marginBottom: '10px',
-              borderLeft: '3px solid #2196F3'
+              borderLeft: '3px solid #7aa2f7'
             }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
@@ -1106,7 +1106,7 @@ const calculateSolarPotential = () => {
     {showInstallers && nearbyInstallers.length === 0 && (
       <div style={{ 
         padding: '15px', 
-        background: 'rgba(255,193,7,0.2)', 
+        background: 'rgba(243,209,156,0.1)', 
         borderRadius: '8px',
         fontSize: '13px'
       }}>

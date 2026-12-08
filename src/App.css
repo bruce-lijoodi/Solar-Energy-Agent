@@ -18,13 +18,15 @@ body {
   overflow: hidden;
 }
 
+/* Sidebar colours follow the night palette of the map */
 .sidebar {
   width: 400px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: #1a2330;
+  color: #e6eaf0;
   padding: 30px;
   overflow-y: auto;
-  box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+  border-right: 1px solid #2c3748;
+  scrollbar-color: #3a475b transparent;
 }
 
 .header {
@@ -38,11 +40,12 @@ body {
 
 .subtitle {
   font-size: 14px;
-  opacity: 0.9;
+  color: #9ca5b3;
 }
 
 .search-section {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid #2c3748;
   padding: 20px;
   border-radius: 10px;
   margin-bottom: 20px;
@@ -66,8 +69,8 @@ body {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #fff;
-  color: #764ba2;
+  background: #f3d19c;
+  color: #1a2330;
   font-size: 13px;
   font-weight: 700;
 }
@@ -82,7 +85,8 @@ body {
 }
 
 .upcoming-steps {
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #2c3748;
   padding: 16px 20px;
   border-radius: 10px;
 }
@@ -105,8 +109,8 @@ body {
 }
 
 .upcoming-step .step-number {
-  background: rgba(255, 255, 255, 0.3);
-  color: #fff;
+  background: #3a475b;
+  color: #e6eaf0;
 }
 
 .search-box {
@@ -118,9 +122,20 @@ body {
 .search-box input {
   flex: 1;
   padding: 12px;
-  border: none;
+  border: 1px solid #3a475b;
   border-radius: 5px;
+  background: #242f3e;
+  color: #e6eaf0;
   font-size: 14px;
+}
+
+.search-box input::placeholder {
+  color: #7d8796;
+}
+
+.search-box input:focus {
+  outline: none;
+  border-color: #f3d19c;
 }
 
 .search-box button {
@@ -153,7 +168,7 @@ body {
 }
 
 .result {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.04);
   padding: 15px;
   border-radius: 8px;
   font-size: 14px;
@@ -182,9 +197,9 @@ body {
 .info-box {
   margin-top: 15px;
   padding: 12px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
   border-radius: 5px;
-  border-left: 4px solid #4caf50;
+  border-left: 4px solid #69F0AE;
 }
 
 .map-container {
@@ -215,9 +230,9 @@ body {
 .building-info {
   margin-top: 15px;
   padding: 15px;
-  background: rgba(76, 175, 80, 0.2);
+  background: rgba(105, 240, 174, 0.07);
   border-radius: 8px;
-  border-left: 4px solid #4CAF50;
+  border-left: 4px solid #69F0AE;
 }
 
 .building-info h3 {
@@ -227,9 +242,9 @@ body {
 .solar-analysis {
   margin-top: 20px;
   padding: 20px;
-  background: rgba(255, 193, 7, 0.15);
+  background: rgba(243, 209, 156, 0.05);
   border-radius: 8px;
-  border-left: 4px solid #FFC107;
+  border-left: 4px solid #f3d19c;
 }
 
 .solar-analysis h3 {
@@ -241,18 +256,18 @@ body {
 .solar-metric {
   margin-bottom: 12px;
   padding: 10px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.05);
   border-radius: 5px;
 }
 
 .solar-metric.highlight {
-  background: rgba(255, 193, 7, 0.2);
-  border-left: 3px solid #FFC107;
+  background: rgba(243, 209, 156, 0.1);
+  border-left: 3px solid #f3d19c;
 }
 
 .metric-label {
   font-size: 12px;
-  opacity: 0.9;
+  color: #9ca5b3;
   margin-bottom: 4px;
 }
 
@@ -264,9 +279,9 @@ body {
 .ai-analysis {
   margin-top: 15px;
   padding: 20px;
-  background: rgba(138, 43, 226, 0.15);
+  background: rgba(122, 162, 247, 0.07);
   border-radius: 8px;
-  border-left: 4px solid #8A2BE2;
+  border-left: 4px solid #7aa2f7;
 }
 
 .ai-analysis h3 {
@@ -291,7 +306,7 @@ body {
 .ai-analysis-body h4 {
   margin: 18px 0 8px;
   font-size: 15px;
-  color: #FFC107;
+  color: #f3d19c;
 }
 
 .ai-analysis-body p {
