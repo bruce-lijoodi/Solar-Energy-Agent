@@ -35,20 +35,33 @@ function App() {
     map.current.addControl(new maplibregl.NavigationControl(), 'top-right');
   }, []);
 
-  // Helper function to calculate polygon area
+  // Area of a lon/lat polygon in m² (a degree of longitude shrinks with latitude)
   const calculatePolygonArea = (coordinates) => {
-    let area = 0;
     const numPoints = coordinates.length - 1;
-
+    let area = 0;
     for (let i = 0; i < numPoints; i++) {
       const [x1, y1] = coordinates[i];
       const [x2, y2] = coordinates[i + 1];
       area += (x1 * y2) - (x2 * y1);
     }
-
-    area = Math.abs(area) / 2;
+    const meanLat = coordinates.slice(0, numPoints).reduce((sum, [, lat]) => sum + lat, 0) / numPoints;
     const metersPerDegree = 111320;
-    return area * metersPerDegree * metersPerDegree;
+    return Math.abs(area) / 2 * metersPerDegree * metersPerDegree * Math.cos(meanLat * Math.PI / 180);
+  };
+
+  // Use the outline Nominatim returns with the geocode, when the address is a building
+  const BUILDING_CATEGORIES = ['building', 'amenity', 'office', 'shop', 'tourism', 'historic', 'craft', 'man_made'];
+  const buildingFromGeocode = (location) => {
+    const geometry = location.geojson;
+    if (!geometry || geometry.type !== 'Polygon' || location.osm_type !== 'way') return null;
+    if (!BUILDING_CATEGORIES.includes(location.category) && location.type !== 'stadium') return null;
+
+    const coordinates = geometry.coordinates[0];
+    return {
+      geojson: { type: 'Feature', geometry, properties: {} },
+      area: calculatePolygonArea(coordinates),
+      coordinates
+    };
   };
 
   // Helper function to draw building on map
@@ -155,55 +168,35 @@ const generateFallbackInstallers = (centerLat, centerLng, maxRadiusKm) => {
   
   return installers.sort((a, b) => a.distance - b.distance);
 };
-// Fetch solar installers from OpenStreetMap via Overpass API
+// Fetch solar installers from OpenStreetMap (via our serverless function)
 const fetchInstallersFromOverpass = async (lat, lng, radiusKm) => {
   try {
-    const radiusMeters = radiusKm * 1000;
-    
-    // Query for solar-related businesses in OSM
-    const query = `
-      [out:json][timeout:25];
-      (
-        node["shop"="solar"](around:${radiusMeters},${lat},${lng});
-        node["craft"="photovoltaic"](around:${radiusMeters},${lat},${lng});
-        node["office"="energy_supplier"]["energy_supplier"="solar"](around:${radiusMeters},${lat},${lng});
-        way["shop"="solar"](around:${radiusMeters},${lat},${lng});
-        way["craft"="photovoltaic"](around:${radiusMeters},${lat},${lng});
-      );
-      out body;
-      >;
-      out skel qt;
-    `;
-
-    const response = await fetch(
-      `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`
-    );
-
+    const response = await fetch(`/api/get-installers?lat=${lat}&lng=${lng}&radius=${radiusKm}`);
     const data = await response.json();
-    
-    console.log('Overpass API returned:', data.elements.length, 'installers');
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || 'Installer lookup failed');
+    }
 
     // Convert OSM data to our installer format
-    const installers = data.elements
+    return data.elements
       .filter(element => element.tags && element.tags.name) // Must have a name
       .map(element => ({
         id: `osm-${element.id}`,
         name: element.tags.name,
         address: element.tags['addr:street'] && element.tags['addr:housenumber']
-          ? `${element.tags['addr:street']} ${element.tags['addr:housenumber']}, ${element.tags['addr:city'] || 'München'}`
+          ? [`${element.tags['addr:street']} ${element.tags['addr:housenumber']}`, element.tags['addr:city']].filter(Boolean).join(', ')
           : element.tags['addr:full'] || 'Address not available',
-        lat: element.lat || (element.center && element.center.lat),
-        lng: element.lon || (element.center && element.center.lon),
+        lat: element.lat ?? element.center?.lat,
+        lng: element.lon ?? element.center?.lon,
         phone: element.tags.phone || element.tags['contact:phone'] || 'N/A',
         website: element.tags.website || element.tags['contact:website'],
         rating: null, // OSM doesn't have ratings
         source: 'openstreetmap'
       }))
       .filter(installer => installer.lat && installer.lng); // Must have coordinates
-
-    return installers;
   } catch (error) {
-    console.error('Error fetching from Overpass API:', error);
+    console.error('Error fetching installers:', error);
     return [];
   }
 };
@@ -314,75 +307,26 @@ const drawInstallersOnMap = (installers) => {
   });
 };
 
-  // Fetch building footprint
+  // Fetch building footprint (via our serverless function)
   const fetchBuilding = async (lat, lng) => {
     setBuilding(null);
     try {
-      const bbox = {
-        minLon: lng - 0.005,
-        maxLon: lng + 0.005,
-        minLat: lat - 0.005,
-        maxLat: lat + 0.005
-      };
-
-      const response = await fetch(
-        `https://overpass-api.de/api/interpreter?data=[out:json];way["building"](${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon});out geom;`
-      );
-
+      const response = await fetch(`/api/get-building?lat=${lat}&lng=${lng}`);
       const data = await response.json();
-      console.log('Buildings found:', data.elements.length);
 
-      if (data.elements && data.elements.length > 0) {
-        let closestBuilding = null;
-        let minDistance = Infinity;
-
-        data.elements.forEach(element => {
-          if (element.geometry && element.geometry.length > 0) {
-            const coords = element.geometry;
-            const centerLat = coords.reduce((sum, c) => sum + c.lat, 0) / coords.length;
-            const centerLon = coords.reduce((sum, c) => sum + c.lon, 0) / coords.length;
-            
-            const distance = Math.sqrt(
-              Math.pow(centerLat - lat, 2) + Math.pow(centerLon - lng, 2)
-            );
-
-            if (distance < minDistance) {
-              minDistance = distance;
-              closestBuilding = element;
-            }
-          }
-        });
-
-        if (closestBuilding) {
-          const coordinates = closestBuilding.geometry.map(coord => [coord.lon, coord.lat]);
-          coordinates.push(coordinates[0]);
-
-          const geojson = {
-            type: 'Feature',
-            geometry: {
-              type: 'Polygon',
-              coordinates: [coordinates]
-            },
-            properties: closestBuilding.tags || {}
-          };
-
-          const area = calculatePolygonArea(coordinates);
-
-          setBuilding({
-            geojson: geojson,
-            area: area,
-            coordinates: coordinates
-          });
-
-          drawBuildingOnMap(geojson);
-        } else {
-          setError('No building found at this location');
-        }
-      } else {
+      if (response.status === 404) {
         setError('No building found at this location');
+        return;
       }
+      if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Building lookup failed');
+      }
+
+      const { geojson, area, coordinates } = data.building;
+      setBuilding({ geojson, area, coordinates });
+      drawBuildingOnMap(geojson);
     } catch (err) {
-      setError('Failed to fetch building data');
+      setError('Could not load the building outline: the OpenStreetMap data service is busy. Please try again in a minute.');
       console.error(err);
     }
   };
@@ -606,7 +550,7 @@ const calculateSolarPotential = () => {
 
     try {
       const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}&limit=1`
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&polygon_geojson=1&q=${encodeURIComponent(address)}&limit=1`
       );
       
       const data = await response.json();
@@ -641,7 +585,13 @@ const calculateSolarPotential = () => {
         coordinates: { lat, lng }
       });
 
-      await fetchBuilding(lat, lng);
+      const geocodedBuilding = buildingFromGeocode(location);
+      if (geocodedBuilding) {
+        setBuilding(geocodedBuilding);
+        drawBuildingOnMap(geocodedBuilding.geojson);
+      } else {
+        await fetchBuilding(lat, lng);
+      }
       await fetchSolarData(lat, lng);
       setLoading(false);
 

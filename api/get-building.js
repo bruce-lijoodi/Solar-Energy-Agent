@@ -1,4 +1,6 @@
-// Serverless function to query Overture Maps building data
+// Serverless function to find the building footprint nearest a point (OpenStreetMap via Overpass)
+import { queryOverpass } from './_overpass.js';
+
 export default async function handler(req, res) {
   // Enable CORS for local development
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -15,44 +17,23 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Create bounding box around the point (about 500m radius)
     const latNum = parseFloat(lat);
     const lngNum = parseFloat(lng);
-    const radius = 0.005; // ~500 meters
 
-    const bbox = {
-      minLat: latNum - radius,
-      maxLat: latNum + radius,
-      minLng: lngNum - radius,
-      maxLng: lngNum + radius
-    };
-
-    // Query Overture Maps via their public API
-    // We'll use the Overpass API as a fallback since direct Overture querying 
-    // requires DuckDB or complex S3 queries
-    
-    // For now, let's use a more robust OSM query that includes more building types
-    const query = `
+    // Only buildings close to the point matter; widen once if nothing is found
+    const buildingsWithin = (meters) => queryOverpass(`
       [out:json][timeout:25];
       (
-        way["building"](${bbox.minLat},${bbox.minLng},${bbox.maxLat},${bbox.maxLng});
-        way["building:part"](${bbox.minLat},${bbox.minLng},${bbox.maxLat},${bbox.maxLng});
-        relation["building"](${bbox.minLat},${bbox.minLng},${bbox.maxLat},${bbox.maxLng});
-        way["leisure"="stadium"](${bbox.minLat},${bbox.minLng},${bbox.maxLat},${bbox.maxLng});
-        way["amenity"="stadium"](${bbox.minLat},${bbox.minLng},${bbox.maxLat},${bbox.maxLng});
+        way["building"](around:${meters},${latNum},${lngNum});
+        way["leisure"="stadium"](around:${meters},${latNum},${lngNum});
       );
       out geom;
-    `;
+    `);
 
-    const response = await fetch(
-      `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`
-    );
-
-    if (!response.ok) {
-      throw new Error('Failed to fetch from Overpass API');
+    let data = await buildingsWithin(50);
+    if (!data.elements || data.elements.length === 0) {
+      data = await buildingsWithin(100);
     }
-
-    const data = await response.json();
 
     if (!data.elements || data.elements.length === 0) {
       return res.status(404).json({ 
@@ -139,6 +120,8 @@ function calculatePolygonArea(coordinates) {
   }
 
   area = Math.abs(area) / 2;
+  // A degree of longitude shrinks with latitude, so scale x by cos(latitude)
+  const meanLat = coordinates.slice(0, numPoints).reduce((sum, [, lat]) => sum + lat, 0) / numPoints;
   const metersPerDegree = 111320;
-  return area * metersPerDegree * metersPerDegree;
+  return area * metersPerDegree * metersPerDegree * Math.cos(meanLat * Math.PI / 180);
 }
