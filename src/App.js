@@ -6,6 +6,33 @@ import remarkGfm from 'remark-gfm';
 import './App.css';
 
 
+// The steps a user goes through, shown as numbered section headings
+const STEPS = [
+  { n: 1, title: 'Enter address' },
+  { n: 2, title: 'Check the building' },
+  { n: 3, title: 'Review solar potential' },
+  { n: 4, title: 'Get AI expert analysis', optional: true },
+  { n: 5, title: 'Find installers', optional: true }
+];
+
+function StepLabel({ step }) {
+  return (
+    <>
+      <span className="step-number">{step.n}</span>
+      <span>{step.title}</span>
+      {step.optional && <span className="step-optional">optional</span>}
+    </>
+  );
+}
+
+function StepHeading({ n, as: Tag = 'h3' }) {
+  return (
+    <Tag className="step-heading">
+      <StepLabel step={STEPS[n - 1]} />
+    </Tag>
+  );
+}
+
 function App() {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -646,6 +673,10 @@ const calculateSolarPotential = () => {
     }
   };
 
+  // Steps 2-5 appear once their data is ready; the rest are listed as upcoming
+  const reachedStep = building && solarData ? 5 : building ? 2 : 1;
+  const upcomingSteps = STEPS.filter(step => step.n > reachedStep);
+
   return (
     <div className="App">
       <div className="sidebar">
@@ -655,7 +686,7 @@ const calculateSolarPotential = () => {
         </div>
 
         <div className="search-section">
-          <h2>Step 1: Enter Address</h2>
+          <StepHeading n={1} as="h2" />
           <div className="search-box">
             <input
               type="text"
@@ -684,17 +715,17 @@ const calculateSolarPotential = () => {
               
               {building && (
                 <div className="building-info">
-                  <h3>🏠 Building Found</h3>
+                  <StepHeading n={2} />
                   <p><strong>Roof Area:</strong> {Math.round(building.area)} m²</p>
                   <p><strong>Shape:</strong> {countCorners(building.coordinates)} corners</p>
                   <div className="info-box">
-                    <p>✅ Green polygon on map shows the building footprint</p>
+                    <p>Is the green outline on the map your building? If not, search again with the full street name and house number. All figures below are based on this outline.</p>
                   </div>
                 </div>
               )}
               {solarData && building && (
   <div className="solar-analysis">
-    <h3>☀️ Solar Potential Analysis</h3>
+    <StepHeading n={3} />
     
     <div className="solar-metric">
       <p className="metric-label">Annual Solar Irradiance</p>
@@ -821,6 +852,8 @@ const calculateSolarPotential = () => {
 
           <hr style={{ border: '1px solid rgba(255,255,255,0.2)', margin: '15px 0' }} />
 
+          <StepHeading n={4} />
+
           <button 
             onClick={analyzeWithAI} 
             disabled={analyzingWithAI}
@@ -854,9 +887,7 @@ const calculateSolarPotential = () => {
   <div style={{ marginTop: '30px' }}>
     <hr style={{ border: '1px solid rgba(255,255,255,0.2)', margin: '20px 0' }} />
     
-    <h3 style={{ fontSize: '18px', marginBottom: '15px' }}>
-      🏢 Find Solar Installers Nearby
-    </h3>
+    <StepHeading n={5} />
     
     <p style={{ fontSize: '13px', marginBottom: '15px', opacity: 0.9 }}>
       Search for certified solar installation companies near this location
@@ -1028,6 +1059,17 @@ const calculateSolarPotential = () => {
             </div>
           )}
         </div>
+
+        {upcomingSteps.length > 0 && (
+          <div className="upcoming-steps">
+            <p className="upcoming-steps-title">Next steps</p>
+            {upcomingSteps.map(step => (
+              <div key={step.n} className="upcoming-step">
+                <StepLabel step={step} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="map-container">
