@@ -72,7 +72,12 @@ export default async function handler(req, res) {
 
     // Convert to GeoJSON
     const coordinates = closestBuilding.geometry.map(coord => [coord.lon, coord.lat]);
-    coordinates.push(coordinates[0]); // Close the polygon
+    // OSM closed ways already repeat the first node; only close the ring if needed
+    const [firstLon, firstLat] = coordinates[0];
+    const [lastLon, lastLat] = coordinates[coordinates.length - 1];
+    if (firstLon !== lastLon || firstLat !== lastLat) {
+      coordinates.push(coordinates[0]);
+    }
 
     const geojson = {
       type: 'Feature',

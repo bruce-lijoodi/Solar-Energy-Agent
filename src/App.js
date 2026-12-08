@@ -51,6 +51,35 @@ function App() {
     return Math.abs(area) / 2 * metersPerDegree * metersPerDegree * Math.cos(meanLat * Math.PI / 180);
   };
 
+  // Count real corners. OSM outlines also have points along straight walls (shared with
+  // neighbours, entrances, tracing), so count only points where the outline actually turns.
+  const countCorners = (coordinates, minTurnDegrees = 20, minSegmentMeters = 0.5) => {
+    const metersPerDegree = 111320;
+    const cosLat = Math.cos(coordinates[0][1] * Math.PI / 180);
+    const pts = [];
+    for (const [lon, lat] of coordinates) {
+      const p = [lon * cosLat * metersPerDegree, lat * metersPerDegree];
+      const last = pts[pts.length - 1];
+      if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) >= minSegmentMeters) pts.push(p);
+    }
+    // Drop the closing point that repeats the first one
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    if (pts.length > 1 && Math.hypot(first[0] - last[0], first[1] - last[1]) < minSegmentMeters) pts.pop();
+
+    const n = pts.length;
+    let corners = 0;
+    for (let i = 0; i < n; i++) {
+      const [ax, ay] = pts[(i - 1 + n) % n];
+      const [bx, by] = pts[i];
+      const [cx, cy] = pts[(i + 1) % n];
+      let turn = Math.abs(Math.atan2(cy - by, cx - bx) - Math.atan2(by - ay, bx - ax)) * 180 / Math.PI;
+      if (turn > 180) turn = 360 - turn;
+      if (turn >= minTurnDegrees) corners++;
+    }
+    return corners;
+  };
+
   // Use the outline Nominatim returns with the geocode, when the address is a building
   const BUILDING_CATEGORIES = ['building', 'amenity', 'office', 'shop', 'tourism', 'historic', 'craft', 'man_made'];
   const buildingFromGeocode = (location) => {
@@ -657,7 +686,7 @@ const calculateSolarPotential = () => {
                 <div className="building-info">
                   <h3>🏠 Building Found</h3>
                   <p><strong>Roof Area:</strong> {Math.round(building.area)} m²</p>
-                  <p><strong>Shape:</strong> {building.coordinates.length - 1} corners</p>
+                  <p><strong>Shape:</strong> {countCorners(building.coordinates)} corners</p>
                   <div className="info-box">
                     <p>✅ Green polygon on map shows the building footprint</p>
                   </div>
