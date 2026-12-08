@@ -16,6 +16,8 @@ const ROAD_CASING = '#212a37';
 const LABEL = '#9ca5b3';
 const LABEL_HALO = '#1a2330';
 const CITY_LABEL = '#d59563';
+const COUNTRY_BORDER = '#8293a8';
+const COUNTRY_BORDER_WIDTH = ['interpolate', ['linear'], ['zoom'], 3, 1, 6, 1.6, 12, 2.5];
 const NIGHT_PALETTE = {
   'background': { 'background-color': LAND },
   'water': { 'fill-color': WATER },
@@ -37,10 +39,13 @@ const NIGHT_PALETTE = {
   'highway_minor': { 'line-color': ROAD },
   'highway_major_casing': { 'line-color': ROAD_CASING },
   'highway_major_inner': { 'line-color': '#46505e' },
-  'highway_major_subtle': { 'line-color': ROAD },
+  'highway_major_subtle': { 'line-color': '#2f3a4a' },
   'highway_motorway_casing': { 'line-color': '#1f2835' },
-  'highway_motorway_inner': { 'line-color': '#746855' },
-  'highway_motorway_subtle': { 'line-color': '#5c5346' },
+  // Motorways stay muted at country/region zoom and turn amber when zoomed in
+  'highway_motorway_inner': {
+    'line-color': ['interpolate', ['linear'], ['zoom'], 6, '#3b4452', 10, '#3b4452', 13, '#746855']
+  },
+  'highway_motorway_subtle': { 'line-color': '#323c4b' },
   'railway_transit': { 'line-color': '#2f3948' },
   'railway_transit_dashline': { 'line-color': LAND },
   'railway_minor': { 'line-color': '#2f3948' },
@@ -49,9 +54,13 @@ const NIGHT_PALETTE = {
   'railway_dashline': { 'line-color': LAND },
   'highway_name_other': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
   'highway_name_motorway': { 'text-color': '#f3d19c' },
-  'boundary_state': { 'line-color': '#4b6878' },
-  'boundary_country_z0-4': { 'line-color': '#4b6878' },
-  'boundary_country_z5-': { 'line-color': '#4b6878' },
+  // Faint state borders; country borders as a clear line of steady width
+  'boundary_state': {
+    'line-color': '#334155',
+    'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.5, 9, 1]
+  },
+  'boundary_country_z0-4': { 'line-color': COUNTRY_BORDER, 'line-width': COUNTRY_BORDER_WIDTH },
+  'boundary_country_z5-': { 'line-color': COUNTRY_BORDER, 'line-width': COUNTRY_BORDER_WIDTH },
   'place_other': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
   'place_suburb': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
   'place_village': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
@@ -62,6 +71,13 @@ const NIGHT_PALETTE = {
   'place_country_other': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
   'place_country_minor': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
   'place_country_major': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO }
+};
+
+// Hide detail until it is useful: [min zoom, max zoom] per layer
+const LAYER_ZOOM_RANGES = {
+  'boundary_state': [0, 9],
+  'highway_minor': [12, 24],
+  'highway_motorway_casing': [11, 24]
 };
 
 // The steps a user goes through, shown as numbered section headings
@@ -128,6 +144,9 @@ function App() {
         Object.entries(paint).forEach(([property, value]) => {
           map.current.setPaintProperty(layerId, property, value);
         });
+      });
+      Object.entries(LAYER_ZOOM_RANGES).forEach(([layerId, [minZoom, maxZoom]]) => {
+        if (map.current.getLayer(layerId)) map.current.setLayerZoomRange(layerId, minZoom, maxZoom);
       });
     });
   }, []);
