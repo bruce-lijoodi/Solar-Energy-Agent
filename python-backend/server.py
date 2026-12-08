@@ -108,7 +108,7 @@ Keep it clear, actionable, and around 400-450 words. Emphasize energy sovereignt
                     "content": prompt
                 }
             ],
-            model="llama-3.3-70b-versatile",
+            model="openai/gpt-oss-120b",
             temperature=0.7,
             max_tokens=1024
         )
@@ -132,7 +132,7 @@ def health_check():
     return jsonify({
         'status': 'healthy',
         'provider': 'Groq',
-        'model': 'llama-3.3-70b-versatile',
+        'model': 'openai/gpt-oss-120b',
         'message': 'Solar analysis agent is running'
     })
 
@@ -141,7 +141,7 @@ if __name__ == '__main__':
     print("🤖 Solar Analysis Agent Starting...")
     print("="*50)
     print("Provider: Groq Cloud")
-    print("Model: LLaMA 3.3 70B")
+    print("Model: GPT-OSS 120B")
     print("Server: http://localhost:5000")
     print("="*50)
     app.run(debug=True, port=5000)

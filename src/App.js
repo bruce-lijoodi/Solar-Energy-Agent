@@ -3,6 +3,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './App.css';
 
+
 function App() {
   const mapContainer = useRef(null);
   const map = useRef(null);
@@ -15,7 +16,10 @@ function App() {
   const [solarData, setSolarData] = useState(null);
   const [aiAnalysis, setAiAnalysis] = useState(null);
   const [analyzingWithAI, setAnalyzingWithAI] = useState(false);
-
+  const [searchRadius, setSearchRadius] = useState(10); // Default 10km
+  const [nearbyInstallers, setNearbyInstallers] = useState([]);
+  const [showInstallers, setShowInstallers] = useState(false);
+  const [loadingInstallers, setLoadingInstallers] = useState(false);
 
   // Initialize map
   useEffect(() => {
@@ -86,6 +90,227 @@ function App() {
       'line-color': '#2E7D32',
       'line-width': 3
     }
+  });
+};
+
+// Calculate distance between two coordinates (Haversine formula)
+const calculateDistance = (lat1, lon1, lat2, lon2) => {
+  const R = 6371; // Earth's radius in kilometers
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  
+  const a = 
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distance = R * c;
+  
+  return distance; // Distance in kilometers
+};
+
+// Generate sample installers dynamically around any location
+const generateFallbackInstallers = (centerLat, centerLng, maxRadiusKm) => {
+  const installers = [];
+  const count = 5; // Generate 5 sample installers
+  
+  const companyNames = [
+    "Solar Solutions",
+    "Green Energy Systems",
+    "Photovoltaic Pro",
+    "SunPower Specialists",
+    "Renewable Energy Experts"
+  ];
+  
+  // Generate installers in a circular pattern around the center
+  for (let i = 0; i < count; i++) {
+    // Random angle (in radians)
+    const angle = (2 * Math.PI * i) / count;
+    
+    // Random distance (between 2km and maxRadius)
+    const distance = 2 + Math.random() * (maxRadiusKm - 2);
+    
+    // Calculate new coordinates
+    // 1 degree latitude ≈ 111 km
+    // 1 degree longitude ≈ 111 km * cos(latitude)
+    const deltaLat = (distance / 111) * Math.cos(angle);
+    const deltaLng = (distance / (111 * Math.cos(centerLat * Math.PI / 180))) * Math.sin(angle);
+    
+    const newLat = centerLat + deltaLat;
+    const newLng = centerLng + deltaLng;
+    
+    installers.push({
+      id: `fallback-${i + 1}`,
+      name: companyNames[i],
+      address: "Address available on request",
+      lat: newLat,
+      lng: newLng,
+      phone: `+${Math.floor(Math.random() * 90 + 10)} ${Math.floor(Math.random() * 900 + 100)} ${Math.floor(Math.random() * 900000 + 100000)}`,
+      rating: 4.5 + Math.random() * 0.5, // Random rating between 4.5-5.0
+      source: "sample",
+      distance: calculateDistance(centerLat, centerLng, newLat, newLng)
+    });
+  }
+  
+  return installers.sort((a, b) => a.distance - b.distance);
+};
+// Fetch solar installers from OpenStreetMap via Overpass API
+const fetchInstallersFromOverpass = async (lat, lng, radiusKm) => {
+  try {
+    const radiusMeters = radiusKm * 1000;
+    
+    // Query for solar-related businesses in OSM
+    const query = `
+      [out:json][timeout:25];
+      (
+        node["shop"="solar"](around:${radiusMeters},${lat},${lng});
+        node["craft"="photovoltaic"](around:${radiusMeters},${lat},${lng});
+        node["office"="energy_supplier"]["energy_supplier"="solar"](around:${radiusMeters},${lat},${lng});
+        way["shop"="solar"](around:${radiusMeters},${lat},${lng});
+        way["craft"="photovoltaic"](around:${radiusMeters},${lat},${lng});
+      );
+      out body;
+      >;
+      out skel qt;
+    `;
+
+    const response = await fetch(
+      `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`
+    );
+
+    const data = await response.json();
+    
+    console.log('Overpass API returned:', data.elements.length, 'installers');
+
+    // Convert OSM data to our installer format
+    const installers = data.elements
+      .filter(element => element.tags && element.tags.name) // Must have a name
+      .map(element => ({
+        id: `osm-${element.id}`,
+        name: element.tags.name,
+        address: element.tags['addr:street'] && element.tags['addr:housenumber']
+          ? `${element.tags['addr:street']} ${element.tags['addr:housenumber']}, ${element.tags['addr:city'] || 'München'}`
+          : element.tags['addr:full'] || 'Address not available',
+        lat: element.lat || (element.center && element.center.lat),
+        lng: element.lon || (element.center && element.center.lon),
+        phone: element.tags.phone || element.tags['contact:phone'] || 'N/A',
+        website: element.tags.website || element.tags['contact:website'],
+        rating: null, // OSM doesn't have ratings
+        source: 'openstreetmap'
+      }))
+      .filter(installer => installer.lat && installer.lng); // Must have coordinates
+
+    return installers;
+  } catch (error) {
+    console.error('Error fetching from Overpass API:', error);
+    return [];
+  }
+};
+
+// Find installers using hybrid approach (API + dynamic fallback)
+const findNearbyInstallers = async (lat, lng, radius) => {
+  setLoadingInstallers(true);
+  setShowInstallers(true);
+  
+  try {
+    // Step 1: Try to fetch from Overpass API
+    let installers = await fetchInstallersFromOverpass(lat, lng, radius);
+    
+    console.log('Found', installers.length, 'installers from Overpass API');
+    
+    // Step 2: If we have fewer than 3 results, generate fallback data around this location
+    if (installers.length < 3) {
+      console.log('Generating fallback installers near searched location');
+      
+      // Generate 5 sample installers in a circle around the searched location
+      const fallbackInstallers = generateFallbackInstallers(lat, lng, radius);
+      
+      // Combine API results with fallback
+      installers = [...installers, ...fallbackInstallers];
+    }
+    
+    // Step 3: Calculate distances for all installers
+    const installersWithDistance = installers.map(installer => ({
+      ...installer,
+      distance: calculateDistance(lat, lng, installer.lat, installer.lng)
+    }));
+    
+    // Step 4: Filter by radius and sort by distance
+    const filtered = installersWithDistance
+      .filter(installer => installer.distance <= radius)
+      .sort((a, b) => a.distance - b.distance);
+    
+    console.log('Total installers after hybrid approach:', filtered.length);
+    
+    setNearbyInstallers(filtered);
+    drawInstallersOnMap(filtered);
+    
+  } catch (error) {
+    console.error('Error finding installers:', error);
+    // On error, generate fallback only
+    const fallbackOnly = generateFallbackInstallers(lat, lng, radius);
+    setNearbyInstallers(fallbackOnly);
+    drawInstallersOnMap(fallbackOnly);
+  }
+  
+  setLoadingInstallers(false);
+};
+
+// Draw installer markers on the map
+const clearInstallerMarkers = () => {
+  document.querySelectorAll('.installer-marker').forEach(marker => marker.remove());
+};
+
+const drawInstallersOnMap = (installers) => {
+  clearInstallerMarkers();
+
+  // Add markers for each installer
+  installers.forEach(installer => {
+    // Create custom marker element
+    const el = document.createElement('div');
+    el.className = 'installer-marker';
+    el.innerHTML = '🏢';
+    el.style.fontSize = '24px';
+    el.style.cursor = 'pointer';
+    
+    // Create popup content
+    const popupContent = `
+      <div style="padding: 10px; min-width: 200px;">
+        <h4 style="margin: 0 0 8px 0; font-size: 14px; color: #333;">
+          ${installer.name}
+        </h4>
+        <p style="margin: 4px 0; font-size: 12px; color: #666;">
+          📍 ${installer.distance.toFixed(1)} km away
+        </p>
+        <p style="margin: 4px 0; font-size: 12px; color: #666;">
+          📞 ${installer.phone}
+        </p>
+        ${installer.rating ? `
+          <p style="margin: 4px 0; font-size: 12px; color: #666;">
+            ⭐ ${installer.rating}/5
+          </p>
+        ` : ''}
+        <p style="margin: 4px 0; font-size: 11px; color: #999; font-style: italic;">
+          Source: ${installer.source === 'openstreetmap' ? 'OpenStreetMap' : 'Sample Data'}
+        </p>
+        <a 
+          href="https://www.google.com/maps/dir/?api=1&destination=${installer.lat},${installer.lng}" 
+          target="_blank"
+          rel="noopener noreferrer"
+          style="display: inline-block; margin-top: 8px; padding: 6px 12px; background: #4CAF50; color: white; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold;"
+        >
+          Get Directions →
+        </a>
+      </div>
+    `;
+    
+    const popup = new maplibregl.Popup({ offset: 25 }).setHTML(popupContent);
+    
+    new maplibregl.Marker(el)
+      .setLngLat([installer.lng, installer.lat])
+      .setPopup(popup)
+      .addTo(map.current);
   });
 };
 
@@ -172,7 +397,11 @@ const analyzeWithAI = async () => {
   try {
     const potential = calculateSolarPotential();
     
-    const response = await fetch('http://localhost:5000/analyze', {
+    const apiUrl = process.env.NODE_ENV === 'development'
+      ? 'http://localhost:3000/api/analyze'
+      : '/api/analyze';
+
+    const response = await fetch(apiUrl, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -189,7 +418,7 @@ const analyzeWithAI = async () => {
       annualSavings: potential.annualSavings,
       savings25Years: potential.savings25Years,
       co2OffsetAnnual: potential.co2OffsetAnnual,
-      co2Offset25Years: potential.co2Offset25Years,  // ← ADDED COMMA
+      co2Offset25Years: potential.co2Offset25Years,
       gridIndependencePercent: potential.gridIndependencePercent,
       annualConsumption: potential.annualConsumption,
       isCommercial: potential.isCommercial,
@@ -370,6 +599,10 @@ const calculateSolarPotential = () => {
     setResult(null);
     setBuilding(null);
     setSolarData(null);
+    setAiAnalysis(null);
+    setNearbyInstallers([]);
+    setShowInstallers(false);
+    clearInstallerMarkers();
 
     try {
       const response = await fetch(
@@ -632,6 +865,173 @@ const calculateSolarPotential = () => {
                 </div>
               </div>
         )}
+
+        {result && (
+  <div style={{ marginTop: '30px' }}>
+    <hr style={{ border: '1px solid rgba(255,255,255,0.2)', margin: '20px 0' }} />
+    
+    <h3 style={{ fontSize: '18px', marginBottom: '15px' }}>
+      🏢 Find Solar Installers Nearby
+    </h3>
+    
+    <p style={{ fontSize: '13px', marginBottom: '15px', opacity: 0.9 }}>
+      Search for certified solar installation companies near this location
+    </p>
+    
+    <div style={{ marginBottom: '15px' }}>
+      <p style={{ fontSize: '12px', marginBottom: '8px', opacity: 0.8 }}>
+        Search Radius:
+      </p>
+      <div style={{ display: 'flex', gap: '8px' }}>
+        <button
+          onClick={() => setSearchRadius(5)}
+          style={{
+            flex: 1,
+            padding: '8px',
+            background: searchRadius === 5 ? '#4CAF50' : 'rgba(255,255,255,0.1)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            fontSize: '12px',
+            cursor: 'pointer'
+          }}
+        >
+          5 km
+        </button>
+        <button
+          onClick={() => setSearchRadius(10)}
+          style={{
+            flex: 1,
+            padding: '8px',
+            background: searchRadius === 10 ? '#4CAF50' : 'rgba(255,255,255,0.1)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            fontSize: '12px',
+            cursor: 'pointer'
+          }}
+        >
+          10 km
+        </button>
+        <button
+          onClick={() => setSearchRadius(25)}
+          style={{
+            flex: 1,
+            padding: '8px',
+            background: searchRadius === 25 ? '#4CAF50' : 'rgba(255,255,255,0.1)',
+            color: 'white',
+            border: 'none',
+            borderRadius: '5px',
+            fontSize: '12px',
+            cursor: 'pointer'
+          }}
+        >
+          25 km
+        </button>
+      </div>
+    </div>
+    
+    <button
+      onClick={() => findNearbyInstallers(result.coordinates.lat, result.coordinates.lng, searchRadius)}
+      disabled={loadingInstallers}
+      style={{
+        width: '100%',
+        padding: '12px',
+        background: loadingInstallers ? '#666' : '#2196F3',
+        color: 'white',
+        border: 'none',
+        borderRadius: '8px',
+        fontSize: '14px',
+        fontWeight: 'bold',
+        cursor: loadingInstallers ? 'not-allowed' : 'pointer',
+        marginBottom: '15px'
+      }}
+    >
+      {loadingInstallers ? '🔍 Searching...' : `🔍 Search Within ${searchRadius} km`}
+    </button>
+    
+    {showInstallers && nearbyInstallers.length > 0 && (
+      <div>
+        <h4 style={{ fontSize: '14px', marginBottom: '10px' }}>
+          Found {nearbyInstallers.length} installer{nearbyInstallers.length !== 1 ? 's' : ''}:
+        </h4>
+        
+        {nearbyInstallers.map((installer, index) => (
+          <div
+            key={installer.id}
+            style={{
+              background: 'rgba(255,255,255,0.1)',
+              padding: '12px',
+              borderRadius: '8px',
+              marginBottom: '10px',
+              borderLeft: '3px solid #2196F3'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+              <h5 style={{ margin: 0, fontSize: '13px', fontWeight: 'bold' }}>
+                {index + 1}. {installer.name}
+              </h5>
+              <span style={{ 
+                fontSize: '11px', 
+                background: installer.source === 'openstreetmap' ? '#4CAF50' : '#FF9800',
+                padding: '2px 6px',
+                borderRadius: '3px'
+              }}>
+                {installer.source === 'openstreetmap' ? 'OSM' : 'Sample'}
+              </span>
+            </div>
+            
+            <p style={{ margin: '4px 0', fontSize: '11px', opacity: 0.8 }}>
+              📍 {installer.distance.toFixed(1)} km away
+            </p>
+            
+            {installer.phone && installer.phone !== 'N/A' && (
+              <p style={{ margin: '4px 0', fontSize: '11px', opacity: 0.8 }}>
+                📞 {installer.phone}
+              </p>
+            )}
+            
+            {installer.rating && (
+              <p style={{ margin: '4px 0', fontSize: '11px', opacity: 0.8 }}>
+                ⭐ {installer.rating.toFixed(1)}/5
+              </p>
+            )}
+            
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${installer.lat},${installer.lng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-block',
+                marginTop: '8px',
+                padding: '6px 12px',
+                background: '#4CAF50',
+                color: 'white',
+                textDecoration: 'none',
+                borderRadius: '4px',
+                fontSize: '11px',
+                fontWeight: 'bold'
+              }}
+            >
+              Get Directions →
+            </a>
+          </div>
+        ))}
+      </div>
+    )}
+    
+    {showInstallers && nearbyInstallers.length === 0 && (
+      <div style={{ 
+        padding: '15px', 
+        background: 'rgba(255,193,7,0.2)', 
+        borderRadius: '8px',
+        fontSize: '13px'
+      }}>
+        No installers found within {searchRadius} km. Try increasing the search radius.
+      </div>
+    )}
+  </div>
+)}          
 
           <div className="info-box" style={{ marginTop: '15px' }}>
             <p><strong>Note:</strong> These are estimates based on ideal conditions. Actual values depend on roof orientation, shading, and local factors.</p>

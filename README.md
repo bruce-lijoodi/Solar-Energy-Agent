@@ -5,7 +5,7 @@ An AI-powered web application that analyzes solar potential for any building, wi
 ![Solar Agent Demo](https://img.shields.io/badge/Status-Active-success)
 ![React](https://img.shields.io/badge/React-18-blue)
 ![Python](https://img.shields.io/badge/Python-3.11-yellow)
-![AI](https://img.shields.io/badge/AI-LLaMA%203.3%2070B-purple)
+![AI](https://img.shields.io/badge/AI-GPT--OSS%20120B-purple)
 
 ---
 
@@ -21,7 +21,7 @@ This application goes beyond traditional solar calculators by analyzing **energy
 - 🔋 **Battery Storage Recommendations** - Optimal sizing for energy autonomy
 - ⚡ **Grid Independence Score** - Percentage of energy needs met by solar (accounting for seasonal variation)
 - 🛡️ **Blackout Resilience** - Calculates backup power duration for critical loads
-- 🤖 **AI Expert Analysis** - LLaMA 3.3 70B via Groq provides professional assessment
+- 🤖 **AI Expert Analysis** - GPT-OSS 120B via Groq provides professional assessment
 - 🌍 **Environmental Impact** - CO₂ offset calculations and energy import reduction
 
 ---
@@ -34,8 +34,9 @@ This application goes beyond traditional solar calculators by analyzing **energy
 - **Vercel Serverless** - API endpoints for building and solar data
 
 ### Backend
-- **Python Flask** - Lightweight API server
-- **Groq Cloud** - Fast LLaMA 3.3 70B inference (3-5 second responses)
+- **Vercel Serverless Functions** (`api/`) - building data, solar data and AI analysis
+- **Groq Cloud** - Fast GPT-OSS 120B inference
+- `python-backend/` - optional legacy Flask version of the AI endpoint (not needed for deployment)
 
 ### Data Sources
 - **Overture Maps / OpenStreetMap** - Building footprints
@@ -48,8 +49,8 @@ This application goes beyond traditional solar calculators by analyzing **energy
 
 ### Prerequisites
 
-- Node.js 16+ and npm
-- Python 3.11+
+- Node.js 18+ and npm
+- Vercel CLI (`npm i -g vercel`)
 - Groq API key ([Get one free](https://console.groq.com/))
 
 ### Installation
@@ -65,43 +66,25 @@ cd Solar-Energy-Agent
 npm install
 ```
 
-**3. Set up Python backend**
-```bash
-cd python-backend
-python -m venv venv
+**3. Configure environment variables**
 
-# Windows
-venv\Scripts\activate
-
-# Mac/Linux
-source venv/bin/activate
-
-pip install flask flask-cors groq python-dotenv
-```
-
-**4. Configure environment variables**
-
-Create `python-backend/.env`:
+Create a `.env` file in the project root (it is gitignored):
 ```
 GROQ_API_KEY=your_groq_api_key_here
 ```
 
-**5. Run the application**
-
-**Terminal 1 - Python Backend:**
+**4. Run the application**
 ```bash
-cd python-backend
-venv\Scripts\activate  # or source venv/bin/activate on Mac/Linux
-python server.py
-```
-
-**Terminal 2 - React Frontend:**
-```bash
-# From project root
 vercel dev
 ```
 
-**6. Open the app**
+**5. Deploy**
+```bash
+vercel env add GROQ_API_KEY production
+vercel --prod
+```
+
+**Open the app locally**
 
 Navigate to `http://localhost:3000`
 
@@ -129,7 +112,7 @@ Calculates:
 - **Import Reduction** - Decreased dependency on external energy sources
 
 ### 5. AI Expert Analysis
-LLaMA 3.3 70B analyzes all metrics and provides:
+GPT-OSS 120B analyzes all metrics and provides:
 - Overall assessment (financial + resilience perspective)
 - Key strengths and considerations
 - Battery investment recommendations
@@ -153,8 +136,8 @@ Unlike typical calculators that overestimate savings, this app:
 - Autonomous operation days reflect realistic daily production averages
 
 ### AI Integration
-- Uses Groq's inference infrastructure for fast responses (3-5 seconds)
-- LLaMA 3.3 70B for high-quality analysis
+- Uses Groq's inference infrastructure for fast responses
+- GPT-OSS 120B for high-quality analysis
 - Structured prompts ensure consistent, professional output
 - Context-aware: emphasizes energy sovereignty alongside ROI
 
