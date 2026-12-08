@@ -2,9 +2,13 @@
 
 An AI-powered web application that analyzes solar potential for any building, with a focus on **energy independence and grid resilience** in addition to financial returns.
 
-![Solar Agent Demo](https://img.shields.io/badge/Status-Active-success)
-![React](https://img.shields.io/badge/React-18-blue)
-![Python](https://img.shields.io/badge/Python-3.11-yellow)
+### 👉 [Try it live: solar-agent-app.vercel.app](https://solar-agent-app.vercel.app)
+
+Enter any address (e.g. *Marienplatz 1, Munich*) to see the building's solar potential, costs, payback and blackout resilience, plus an optional AI expert analysis.
+
+[![Live demo](https://img.shields.io/badge/Live%20demo-solar--agent--app.vercel.app-black?logo=vercel)](https://solar-agent-app.vercel.app)
+![Status](https://img.shields.io/badge/Status-Active-success)
+![React](https://img.shields.io/badge/React-19-blue)
 ![AI](https://img.shields.io/badge/AI-GPT--OSS%20120B-purple)
 
 ---
@@ -29,7 +33,7 @@ This application goes beyond traditional solar calculators by analyzing **energy
 ## 🏗️ Architecture
 
 ### Frontend
-- **React 18** - Modern UI with real-time calculations
+- **React 19** - Modern UI with real-time calculations
 - **MapLibre GL JS** - Interactive mapping and building visualization
 - **Vercel Serverless** - API endpoints for building and solar data
 
