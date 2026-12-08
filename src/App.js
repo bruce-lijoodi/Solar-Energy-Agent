@@ -999,19 +999,6 @@ const calculateSolarPotential = () => {
             </div>
           )}
         </div>
-
-        <div className="info-section">
-          <h3>📋 Progress</h3>
-          <ul>
-            <li>✅ Address input</li>
-            <li>✅ Geocoding</li>
-            <li>✅ Interactive map</li>
-            <li>✅ Building footprint</li>
-            <li>✅ Solar analysis</li>
-            <li>⏳ Solar analysis (Phase 3)</li>
-            <li>⏳ AI agent (Phase 4)</li>
-          </ul>
-        </div>
       </div>
 
       <div className="map-container">

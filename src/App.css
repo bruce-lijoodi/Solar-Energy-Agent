@@ -132,32 +132,6 @@ body {
   border-left: 4px solid #4caf50;
 }
 
-.info-section {
-  background: rgba(255, 255, 255, 0.1);
-  padding: 20px;
-  border-radius: 10px;
-  backdrop-filter: blur(10px);
-}
-
-.info-section h3 {
-  font-size: 16px;
-  margin-bottom: 15px;
-}
-
-.info-section ul {
-  list-style: none;
-}
-
-.info-section li {
-  padding: 8px 0;
-  font-size: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.info-section li:last-child {
-  border-bottom: none;
-}
-
 .map-container {
   flex: 1;
   position: relative;
