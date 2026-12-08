@@ -6,6 +6,64 @@ import remarkGfm from 'remark-gfm';
 import './App.css';
 
 
+// Base map: OpenFreeMap's free Dark style, recoloured to a night palette with slate land,
+// dark blue water and visible roads and buildings
+const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/dark';
+const LAND = '#242f3e';
+const WATER = '#17263c';
+const ROAD = '#38414e';
+const ROAD_CASING = '#212a37';
+const LABEL = '#9ca5b3';
+const LABEL_HALO = '#1a2330';
+const CITY_LABEL = '#d59563';
+const NIGHT_PALETTE = {
+  'background': { 'background-color': LAND },
+  'water': { 'fill-color': WATER },
+  'waterway': { 'line-color': WATER },
+  'water_name': { 'text-color': '#515c6d', 'text-halo-color': WATER },
+  'landcover_ice_shelf': { 'fill-color': LAND },
+  'landcover_glacier': { 'fill-color': '#2b3647' },
+  'landuse_residential': { 'fill-color': '#263243' },
+  'landcover_wood': { 'fill-color': '#263c3f' },
+  'landuse_park': { 'fill-color': '#263c3f' },
+  'building': { 'fill-color': '#2f3b4d', 'fill-outline-color': '#3a475b' },
+  'aeroway-area': { 'fill-color': '#2b3647' },
+  'aeroway-taxiway': { 'line-color': ROAD },
+  'aeroway-runway-casing': { 'line-color': ROAD_CASING },
+  'aeroway-runway': { 'line-color': ROAD },
+  'road_area_pier': { 'fill-color': LAND },
+  'road_pier': { 'line-color': LAND },
+  'highway_path': { 'line-color': '#2f3948' },
+  'highway_minor': { 'line-color': ROAD },
+  'highway_major_casing': { 'line-color': ROAD_CASING },
+  'highway_major_inner': { 'line-color': '#46505e' },
+  'highway_major_subtle': { 'line-color': ROAD },
+  'highway_motorway_casing': { 'line-color': '#1f2835' },
+  'highway_motorway_inner': { 'line-color': '#746855' },
+  'highway_motorway_subtle': { 'line-color': '#5c5346' },
+  'railway_transit': { 'line-color': '#2f3948' },
+  'railway_transit_dashline': { 'line-color': LAND },
+  'railway_minor': { 'line-color': '#2f3948' },
+  'railway_minor_dashline': { 'line-color': LAND },
+  'railway': { 'line-color': '#2f3948' },
+  'railway_dashline': { 'line-color': LAND },
+  'highway_name_other': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'highway_name_motorway': { 'text-color': '#f3d19c' },
+  'boundary_state': { 'line-color': '#4b6878' },
+  'boundary_country_z0-4': { 'line-color': '#4b6878' },
+  'boundary_country_z5-': { 'line-color': '#4b6878' },
+  'place_other': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'place_suburb': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'place_village': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'place_town': { 'text-color': CITY_LABEL, 'text-halo-color': LABEL_HALO },
+  'place_city': { 'text-color': CITY_LABEL, 'text-halo-color': LABEL_HALO },
+  'place_city_large': { 'text-color': CITY_LABEL, 'text-halo-color': LABEL_HALO },
+  'place_state': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'place_country_other': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'place_country_minor': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO },
+  'place_country_major': { 'text-color': LABEL, 'text-halo-color': LABEL_HALO }
+};
+
 // The steps a user goes through, shown as numbered section headings
 const STEPS = [
   { n: 1, title: 'Enter address' },
@@ -56,12 +114,22 @@ function App() {
 
     map.current = new maplibregl.Map({
       container: mapContainer.current,
-      style: 'https://demotiles.maplibre.org/style.json',
+      style: MAP_STYLE_URL,
       center: [10.4515, 51.1657],
       zoom: 5
     });
 
     map.current.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+    // Recolour the base map; layers missing from a future version of the style are skipped
+    map.current.on('style.load', () => {
+      Object.entries(NIGHT_PALETTE).forEach(([layerId, paint]) => {
+        if (!map.current.getLayer(layerId)) return;
+        Object.entries(paint).forEach(([property, value]) => {
+          map.current.setPaintProperty(layerId, property, value);
+        });
+      });
+    });
   }, []);
 
   // Area of a lon/lat polygon in m² (a degree of longitude shrinks with latitude)
@@ -158,7 +226,7 @@ function App() {
     type: 'line',
     source: 'building',
     paint: {
-      'line-color': '#2E7D32',
+      'line-color': '#69F0AE',
       'line-width': 3
     }
   });
