@@ -350,6 +350,9 @@ const fetchInstallersFromOverpass = async (lat, lng, radiusKm) => {
 const findNearbyInstallers = async (lat, lng, radius) => {
   setLoadingInstallers(true);
   setShowInstallers(true);
+  // Clear results from a previous search while this one runs
+  setNearbyInstallers([]);
+  clearInstallerMarkers();
   
   try {
     // Step 1: Try to fetch from Overpass API
@@ -1122,7 +1125,7 @@ const calculateSolarPotential = () => {
       </div>
     )}
     
-    {showInstallers && nearbyInstallers.length === 0 && (
+    {showInstallers && !loadingInstallers && nearbyInstallers.length === 0 && (
       <div style={{ 
         padding: '15px', 
         background: 'rgba(243,209,156,0.1)', 
