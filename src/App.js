@@ -239,14 +239,14 @@ const findNearbyInstallers = async (lat, lng, radius) => {
     console.log('Total installers after hybrid approach:', filtered.length);
     
     setNearbyInstallers(filtered);
-    drawInstallersOnMap(filtered);
+    drawInstallersOnMap(filtered, { lat, lng });
     
   } catch (error) {
     console.error('Error finding installers:', error);
     // On error, generate fallback only
     const fallbackOnly = generateFallbackInstallers(lat, lng, radius);
     setNearbyInstallers(fallbackOnly);
-    drawInstallersOnMap(fallbackOnly);
+    drawInstallersOnMap(fallbackOnly, { lat, lng });
   }
   
   setLoadingInstallers(false);
@@ -257,7 +257,7 @@ const clearInstallerMarkers = () => {
   document.querySelectorAll('.installer-marker').forEach(marker => marker.remove());
 };
 
-const drawInstallersOnMap = (installers) => {
+const drawInstallersOnMap = (installers, center) => {
   clearInstallerMarkers();
 
   // Add markers for each installer
@@ -307,6 +307,13 @@ const drawInstallersOnMap = (installers) => {
       .setPopup(popup)
       .addTo(map.current);
   });
+
+  // Zoom the map so the searched building and every listed installer are visible
+  if (installers.length > 0) {
+    const bounds = new maplibregl.LngLatBounds([center.lng, center.lat], [center.lng, center.lat]);
+    installers.forEach(installer => bounds.extend([installer.lng, installer.lat]));
+    map.current.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: 1000 });
+  }
 };
 
   // Fetch building footprint (via our serverless function)
