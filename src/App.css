@@ -245,3 +245,66 @@ body {
   font-size: 16px;
   color: #FFF;
 }
+
+/* Rendered Markdown from the AI analysis */
+.ai-analysis-body {
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.ai-analysis-body > :first-child {
+  margin-top: 0;
+}
+
+.ai-analysis-body h1,
+.ai-analysis-body h2,
+.ai-analysis-body h3,
+.ai-analysis-body h4 {
+  margin: 18px 0 8px;
+  font-size: 15px;
+  color: #FFC107;
+}
+
+.ai-analysis-body p {
+  margin: 0 0 10px;
+}
+
+.ai-analysis-body ul,
+.ai-analysis-body ol {
+  margin: 0 0 10px;
+  padding-left: 20px;
+}
+
+.ai-analysis-body li {
+  margin-bottom: 4px;
+}
+
+.ai-analysis-body strong {
+  color: #FFF;
+}
+
+.ai-analysis-body hr {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  margin: 14px 0;
+}
+
+.ai-analysis-body table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0 0 12px;
+  font-size: 12px;
+}
+
+.ai-analysis-body th,
+.ai-analysis-body td {
+  padding: 6px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ai-analysis-body th {
+  background: rgba(255, 255, 255, 0.1);
+}

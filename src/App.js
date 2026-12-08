@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import './App.css';
 
 
@@ -806,12 +808,8 @@ const calculateSolarPotential = () => {
             {aiAnalysis && (
               <div className="ai-analysis">
                 <h3>🤖 AI Expert Analysis</h3>
-                <div style={{
-                  whiteSpace: 'pre-wrap',
-                  lineHeight: '1.8',
-                  fontSize: '14px'
-                }}>
-                  {aiAnalysis}
+                <div className="ai-analysis-body">
+                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{aiAnalysis}</ReactMarkdown>
                 </div>
               </div>
         )}
