@@ -32,7 +32,7 @@ A web app that estimates the solar potential of a building from its address. Bes
 The model is set up for Germany in 2026:
 
 - Electricity price €0.30/kWh, feed-in tariff €0.065/kWh
-- 30% of production is self-consumed without optimisation
+- Solar covers 30% of the building's own consumption directly; the rest of the production is exported at the feed-in tariff
 - System cost €1,500/kW, battery cost €350/kWh
 - 65% of the roof is usable; panels are 20% efficient with 14% system losses
 - Grid independence is capped at 85% because of low winter production
